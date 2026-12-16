@@ -27,6 +27,9 @@ export function build(ctx: BlockContext): void {
   const lines = (Array.isArray(p.lines) ? p.lines : []).map(String).filter((l) => l.trim());
   const END = ctx.seconds;
   const OUT = Math.min(0.5, END * 0.2);
+  // Entrances take up to ~1.25 s; a shorter title plays them faster so they end before its exit.
+  const P = Math.min(1, Math.max(0.05, END - OUT) / 1.25);
+  const E = <T extends { at: number; duration: number }>(o: T): T => ({ ...o, at: o.at * P, duration: o.duration * P });
   const px = (n: number): string => `${n * k}px`;
   ctx.ownExit = true;
 
@@ -65,13 +68,13 @@ export function build(ctx: BlockContext): void {
       });
       const rule = ctx.el("div", "tt-rule", stack);
       Object.assign(rule.style, { height: px(7), width: px(150), margin: `${26 * k}px auto` });
-      words.forEach((w, i) => tl.fromTo(w, { yPercent: 115 }, { yPercent: 0 }, { at: 0.05 + 0.07 * i, duration: 0.75, ease: "out" }));
-      tl.fromTo(rule, { scaleX: 0 }, { scaleX: 1 }, { at: 0.3, duration: 0.7, ease: "out" });
+      words.forEach((w, i) => tl.fromTo(w, { yPercent: 115 }, { yPercent: 0 }, E({ at: 0.05 + 0.07 * i, duration: 0.75, ease: "out" })));
+      tl.fromTo(rule, { scaleX: 0 }, { scaleX: 1 }, E({ at: 0.3, duration: 0.7, ease: "out" }));
     }
     if (sub) {
       const s = ctx.el("p", "tt-s", stack, sub);
       s.style.fontSize = px(fit(sub, 46, 40));
-      tl.fromTo(s, { opacity: 0, y: 24 * k }, { opacity: 0.9, y: 0 }, { at: 0.5, duration: 0.6, ease: "out" });
+      tl.fromTo(s, { opacity: 0, y: 24 * k }, { opacity: 0.9, y: 0 }, E({ at: 0.5, duration: 0.6, ease: "out" }));
     }
     ctx.cue(0.05, "whoosh", { weight: 0.3, at: stack });
     fade(stack);
@@ -80,15 +83,17 @@ export function build(ctx: BlockContext): void {
     const bar = ctx.el("div", "tt-bar", stack);
     bar.style.width = px(10);
     const plate = ctx.el("div", "tt-plate", stack);
-    plate.style.padding = `${22 * k}px ${44 * k}px ${24 * k}px ${34 * k}px`;
+    Object.assign(plate.style, { padding: `${22 * k}px ${44 * k}px ${24 * k}px ${34 * k}px`, minWidth: "0" });
     const name = title ? ctx.el("div", "tt-n", ctx.el("div", "tt-m", plate), title) : null;
-    if (name) name.style.fontSize = px(fit(title, 56, 26));
+    // A name or role too long for the plate is cut with an ellipsis (the plate stops at 78 % of the frame).
+    const cut = { overflow: "hidden", textOverflow: "ellipsis" };
+    if (name) Object.assign(name.style, { fontSize: px(fit(title, 56, 26)), ...cut });
     const role = sub ? ctx.el("div", "tt-r", ctx.el("div", "tt-m", plate), sub) : null;
-    if (role) Object.assign(role.style, { fontSize: px(fit(sub, 32, 44)), marginTop: px(6) });
-    tl.fromTo(bar, { scaleY: 0 }, { scaleY: 1 }, { at: 0, duration: 0.45, ease: "out" });
-    tl.fromTo(plate, { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)" }, { at: 0.15, duration: 0.7, ease: "in-out" });
-    if (name) tl.fromTo(name, { yPercent: 110 }, { yPercent: 0 }, { at: 0.45, duration: 0.6, ease: "out" });
-    if (role) tl.fromTo(role, { yPercent: 110 }, { yPercent: 0 }, { at: 0.58, duration: 0.6, ease: "out" });
+    if (role) Object.assign(role.style, { fontSize: px(fit(sub, 32, 44)), marginTop: px(6), ...cut });
+    tl.fromTo(bar, { scaleY: 0 }, { scaleY: 1 }, E({ at: 0, duration: 0.45, ease: "out" }));
+    tl.fromTo(plate, { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)" }, E({ at: 0.15, duration: 0.7, ease: "in-out" }));
+    if (name) tl.fromTo(name, { yPercent: 110 }, { yPercent: 0 }, E({ at: 0.45, duration: 0.6, ease: "out" }));
+    if (role) tl.fromTo(role, { yPercent: 110 }, { yPercent: 0 }, E({ at: 0.58, duration: 0.6, ease: "out" }));
     tl.to(plate, { clipPath: "inset(0% 100% 0% 0%)" }, { at: END - OUT, duration: OUT, ease: "in" });
     tl.to(bar, { scaleY: 0 }, { at: END - OUT * 0.6, duration: OUT * 0.6, ease: "in" });
     ctx.cue(0.15, "whoosh", { weight: 0.3, at: plate });
@@ -96,13 +101,13 @@ export function build(ctx: BlockContext): void {
     const t = title ? ctx.el("h1", "tt-t", stack, title) : null;
     if (t) {
       t.style.fontSize = px(fit(title, 112, 18));
-      tl.fromTo(t, { opacity: 0, scale: 0.92, blur: 18 * k }, { opacity: 1, scale: 1, blur: 0 }, { at: 0.1, duration: 1.1, ease: "out" });
+      tl.fromTo(t, { opacity: 0, scale: 0.92, blur: 18 * k }, { opacity: 1, scale: 1, blur: 0 }, E({ at: 0.1, duration: 1.1, ease: "out" }));
     }
     if (sub) {
       const s = ctx.el("p", "tt-s tt-caps", stack, sub);
       Object.assign(s.style, { fontSize: px(fit(sub, 32, 42)), marginTop: px(30) });
       const size = fit(sub, 32, 42) * k;
-      tl.fromTo(s, { opacity: 0, letterSpacing: size * 0.5 }, { opacity: 0.8, letterSpacing: size * 0.24 }, { at: 0.45, duration: 1.2, ease: "out" });
+      tl.fromTo(s, { opacity: 0, letterSpacing: size * 0.5 }, { opacity: 0.8, letterSpacing: size * 0.24 }, E({ at: 0.45, duration: 1.2, ease: "out" }));
     }
     fade(stack);
   } else if (style === "bold_box") {
@@ -111,7 +116,7 @@ export function build(ctx: BlockContext): void {
     rows.forEach((r, i) => {
       const box = ctx.el("span", "tt-box", ctx.el("div", "tt-row", stack), r);
       Object.assign(box.style, { fontSize: px(size * (sub && i === rows.length - 1 ? 0.72 : 1)), padding: `${10 * k}px ${26 * k}px` });
-      tl.fromTo(box, { clipPath: "inset(0% 100% 0% 0%)", scale: 0.96 }, { clipPath: "inset(0% 0% 0% 0%)", scale: 1 }, { at: 0.05 + 0.12 * i, duration: 0.55, ease: "back-out" });
+      tl.fromTo(box, { clipPath: "inset(0% 100% 0% 0%)", scale: 0.96 }, { clipPath: "inset(0% 0% 0% 0%)", scale: 1 }, E({ at: 0.05 + 0.12 * i, duration: 0.55, ease: "back-out" }));
       tl.to(box, { clipPath: "inset(0% 0% 0% 100%)" }, { at: END - OUT + 0.05 * i, duration: OUT, ease: "in" });
     });
     ctx.cue(0.05, "pop", { weight: 0.35, at: stack });
@@ -123,13 +128,13 @@ export function build(ctx: BlockContext): void {
     if (label) {
       const size = fit(title, 30, 34) * k;
       Object.assign(label.style, { fontSize: `${size}px`, margin: px(22) });
-      tl.fromTo(label, { opacity: 0, letterSpacing: size * 0.7 }, { opacity: 1, letterSpacing: size * 0.32 }, { at: 0.05, duration: 1, ease: "out" });
+      tl.fromTo(label, { opacity: 0, letterSpacing: size * 0.7 }, { opacity: 1, letterSpacing: size * 0.32 }, E({ at: 0.05, duration: 1, ease: "out" }));
     }
-    for (const line of [lineL, lineR]) tl.fromTo(line, { scaleX: 0 }, { scaleX: 1 }, { at: 0.2, duration: 0.8, ease: "out" });
+    for (const line of [lineL, lineR]) tl.fromTo(line, { scaleX: 0 }, { scaleX: 1 }, E({ at: 0.2, duration: 0.8, ease: "out" }));
     if (sub) {
       const s = ctx.el("p", "tt-s", stack, sub);
       Object.assign(s.style, { fontSize: px(fit(sub, 30, 50)), marginTop: px(14) });
-      tl.fromTo(s, { opacity: 0 }, { opacity: 0.75 }, { at: 0.5, duration: 0.6, ease: "smooth" });
+      tl.fromTo(s, { opacity: 0 }, { opacity: 0.75 }, E({ at: 0.5, duration: 0.6, ease: "smooth" }));
     }
     fade(stack);
   } else {
@@ -142,7 +147,7 @@ export function build(ctx: BlockContext): void {
     if (lines.length > ROLL_LINES) {
       tl.fromTo(stack, { yPercent: 0, y: H * 0.55 }, { yPercent: -100, y: -H * 0.55 }, { at: 0, duration: END, ease: "linear" });
     } else {
-      rows.forEach((c, i) => tl.fromTo(c, { opacity: 0, y: 20 * k }, { opacity: 1, y: 0 }, { at: 0.1 + 0.18 * i, duration: 0.6, ease: "out" }));
+      rows.forEach((c, i) => tl.fromTo(c, { opacity: 0, y: 20 * k }, { opacity: 1, y: 0 }, E({ at: 0.1 + 0.18 * i, duration: 0.6, ease: "out" })));
       fade(stack);
     }
   }
